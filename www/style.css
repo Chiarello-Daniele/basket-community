@@ -1,0 +1,22 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; background: #f4f4f4; color: #222; }
+nav { background: #e65100; display: flex; align-items: center; gap: 20px; padding: 12px 24px; }
+nav .logo { color: #fff; font-weight: bold; margin-right: auto; }
+nav a { color: #fff; text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+main { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; vertical-align: top; }
+th { background: #333; color: #fff; }
+form label { display: block; margin-top: 12px; font-weight: bold; }
+input, select, textarea { width: 100%; padding: 8px; margin-top: 4px; }
+button, .btn { background: #e65100; color: #fff; border: 0; padding: 8px 14px; cursor: pointer; text-decoration: none; display: inline-block; border-radius: 4px; font-size: 14px; }
+button { margin-top: 16px; }
+.btn.grigio { background: #555; }
+.rosso { background: #b71c1c; margin-top: 0; }
+.azioni { display: flex; gap: 8px; }
+.azioni form { margin: 0; }
+.errore { background: #ffcdd2; color: #b71c1c; padding: 10px; border-radius: 4px; }
+
+nav .utente { color: #ffe0b2; }
+.ok { background: #c8e6c9; color: #1b5e20; padding: 10px; border-radius: 4px; }
