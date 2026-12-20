@@ -1,44 +1,68 @@
 <?php
-require_once 'config.php';
-if (utenteLoggato()) { header('Location: index.php'); exit; }
+require 'config.php';
+
+// Se sono già loggato non serve registrarsi
+if (isset($_SESSION['id_utente'])) {
+    header('Location: index.php');
+    exit;
+}
 
 $errore = '';
 $username = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim($_POST['username'] ?? '');
-    $password = $_POST['password'] ?? '';
-    $conferma = $_POST['conferma'] ?? '';
 
-    if (!preg_match('/^[A-Za-z0-9_]{3,30}$/', $username)) {
-        $errore = 'Lo username deve avere da 3 a 30 caratteri (lettere, numeri o _).';
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    // Leggo i dati del form
+    $username = trim($_POST['username']);
+    $password = $_POST['password'];
+    $conferma = $_POST['conferma'];
+
+    //  Controllo i dati uno alla volta
+    if (strlen($username) < 3 || strlen($username) > 30) {
+        $errore = 'Lo username deve avere da 3 a 30 caratteri.';
     } elseif (strlen($password) < 8) {
         $errore = 'La password deve avere almeno 8 caratteri.';
-    } elseif ($password !== $conferma) {
+    } elseif ($password != $conferma) {
         $errore = 'Le due password non coincidono.';
     } else {
-        try {
-            Utente::registra($pdo, $username, $password);
+        //  Controllo che lo username non esista già
+        $st = $pdo->prepare('SELECT id FROM utenti WHERE username = ?');
+        $st->execute(array($username));
+        $esiste = $st->fetch();
+
+        if ($esiste) {
+            $errore = 'Username già in uso, scegline un altro.';
+        } else {
+            //  Modulo 6: trasformo la password in hash (la password in chiaro NON si salva)
+            $hash = password_hash($password, PASSWORD_DEFAULT);
+
+            //  Salvo username e hash nella tabella utenti
+            $st = $pdo->prepare('INSERT INTO utenti (username, password_hash) VALUES (?, ?)');
+            $st->execute(array($username, $hash));
+
             header('Location: login.php?registrato=1');
             exit;
-        } catch (PDOException $ex) {
-            // 23000 = violazione del vincolo UNIQUE (username già usato)
-            $errore = ($ex->getCode() === '23000')
-                ? 'Username già in uso, scegline un altro.'
-                : 'Errore durante la registrazione.';
         }
     }
 }
+
 require 'header.php';
 ?>
 <h1>Registrazione</h1>
-<?php if ($errore): ?><p class="errore"><?= e($errore) ?></p><?php endif; ?>
+
+<?php if ($errore != '') { ?>
+    <p class="errore"><?php echo pulisci($errore); ?></p>
+<?php } ?>
+
 <form method="post">
     <label for="username">Username</label>
-    <input type="text" id="username" name="username" required maxlength="30" value="<?= e($username) ?>">
-    <label for="password">Password (min. 8 caratteri)</label>
-    <input type="password" id="password" name="password" required minlength="8">
+    <input type="text" id="username" name="username" required value="<?php echo pulisci($username); ?>">
+
+    <label for="password">Password (minimo 8 caratteri)</label>
+    <input type="password" id="password" name="password" required>
+
     <label for="conferma">Conferma password</label>
-    <input type="password" id="conferma" name="conferma" required minlength="8">
+    <input type="password" id="conferma" name="conferma" required>
+
     <button type="submit">Registrati</button>
 </form>
 <p>Hai già un account? <a href="login.php">Accedi</a></p>

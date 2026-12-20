@@ -1,4 +1,3 @@
-<?php require_once __DIR__ . '/config.php'; ?>
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -11,14 +10,14 @@
 <nav>
     <span class="logo">🏀 Basket Community</span>
     <a href="index.php">Giocatori</a>
-    <?php if (utenteLoggato()): ?>
+    <?php if (isset($_SESSION['id_utente'])) { ?>
         <a href="inserisci.php">Inserisci</a>
         <a href="gestisci.php">Gestisci</a>
-        <span class="utente">👤 <?= e($_SESSION['username']) ?></span>
+        <span class="utente">👤 <?php echo pulisci($_SESSION['username']); ?></span>
         <a href="logout.php">Logout</a>
-    <?php else: ?>
+    <?php } else { ?>
         <a href="login.php">Login</a>
         <a href="registrazione.php">Registrati</a>
-    <?php endif; ?>
+    <?php } ?>
 </nav>
 <main>

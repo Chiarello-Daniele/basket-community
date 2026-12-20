@@ -1,65 +1,126 @@
 <?php
+// Modulo 8: classe che rappresenta una riga della tabella "giocatori"
 class Giocatore
 {
-    private ?int $id;
-    private string $nome;
-    private string $squadra;
-    private string $ruolo;
-    private float $puntiPartita;
-    private string $descrizione;
+    // Attributi: uno per ogni colonna della tabella
+    private $id;
+    private $nome;
+    private $squadra;
+    private $ruolo;
+    private $punti_partita;
+    private $descrizione;
 
-    public function __construct(?int $id, string $nome, string $squadra, string $ruolo, float $puntiPartita, string $descrizione)
+    // Costruttore: riceve UNA riga (array associativo) restituita dalla query
+    public function __construct($riga)
     {
-        $this->id = $id;
-        $this->nome = $nome;
-        $this->squadra = $squadra;
-        $this->ruolo = $ruolo;
-        $this->puntiPartita = $puntiPartita;
-        $this->descrizione = $descrizione;
+        $this->id = $riga['id'];
+        $this->nome = $riga['nome'];
+        $this->squadra = $riga['squadra'];
+        $this->ruolo = $riga['ruolo'];
+        $this->punti_partita = $riga['punti_partita'];
+        $this->descrizione = $riga['descrizione'];
     }
 
-    public function getId(): ?int { return $this->id; }
-    public function getNome(): string { return $this->nome; }
-    public function getSquadra(): string { return $this->squadra; }
-    public function getRuolo(): string { return $this->ruolo; }
-    public function getPuntiPartita(): float { return $this->puntiPartita; }
-    public function getDescrizione(): string { return $this->descrizione; }
-
-    public static function daRiga(array $r): Giocatore
+    // Metodi per leggere gli attributi
+    public function getId()
     {
-        return new Giocatore((int)$r['id'], $r['nome'], $r['squadra'], $r['ruolo'], (float)$r['punti_partita'], (string)$r['descrizione']);
+        return $this->id;
     }
 
-    public static function tutti(PDO $pdo): array
+    public function getNome()
     {
-        $righe = $pdo->query('SELECT * FROM giocatori ORDER BY id DESC')->fetchAll(PDO::FETCH_ASSOC);
-        return array_map([self::class, 'daRiga'], $righe);
+        return $this->nome;
     }
 
-    public static function trova(PDO $pdo, int $id): ?Giocatore
+    public function getSquadra()
     {
-        $st = $pdo->prepare('SELECT * FROM giocatori WHERE id = ?');
-        $st->execute([$id]);
-        $r = $st->fetch(PDO::FETCH_ASSOC);
-        return $r ? self::daRiga($r) : null;
+        return $this->squadra;
     }
 
-    // INSERT se l'id è nullo, altrimenti UPDATE
-    public function salva(PDO $pdo): void
+    public function getRuolo()
     {
-        if ($this->id === null) {
-            $st = $pdo->prepare('INSERT INTO giocatori (nome, squadra, ruolo, punti_partita, descrizione) VALUES (?,?,?,?,?)');
-            $st->execute([$this->nome, $this->squadra, $this->ruolo, $this->puntiPartita, $this->descrizione]);
-            $this->id = (int)$pdo->lastInsertId();
-        } else {
-            $st = $pdo->prepare('UPDATE giocatori SET nome=?, squadra=?, ruolo=?, punti_partita=?, descrizione=? WHERE id=?');
-            $st->execute([$this->nome, $this->squadra, $this->ruolo, $this->puntiPartita, $this->descrizione, $this->id]);
+        return $this->ruolo;
+    }
+
+    public function getPuntiPartita()
+    {
+        return $this->punti_partita;
+    }
+
+    public function getDescrizione()
+    {
+        return $this->descrizione;
+    }
+
+    // Metodo che elabora le informazioni: controlla se i dati sono corretti.
+    // Restituisce un testo di errore, oppure una stringa vuota se è tutto ok.
+    public function controllaDati($ruoli)
+    {
+        if ($this->nome == '' || $this->squadra == '') {
+            return 'Nome e squadra sono obbligatori.';
         }
+        if (!in_array($this->ruolo, $ruoli)) {
+            return 'Ruolo non valido.';
+        }
+        if (!is_numeric($this->punti_partita)) {
+            return 'I punti a partita devono essere un numero.';
+        }
+        if ($this->punti_partita < 0) {
+            return 'I punti a partita non possono essere negativi.';
+        }
+        return '';
     }
 
-    public function elimina(PDO $pdo): void
+    // Inserisce il giocatore nel database
+    public function inserisci($pdo)
+    {
+        $sql = 'INSERT INTO giocatori (nome, squadra, ruolo, punti_partita, descrizione) VALUES (?, ?, ?, ?, ?)';
+        $st = $pdo->prepare($sql);
+        $st->execute(array($this->nome, $this->squadra, $this->ruolo, $this->punti_partita, $this->descrizione));
+    }
+
+    // Aggiorna il giocatore nel database
+    public function aggiorna($pdo)
+    {
+        $sql = 'UPDATE giocatori SET nome = ?, squadra = ?, ruolo = ?, punti_partita = ?, descrizione = ? WHERE id = ?';
+        $st = $pdo->prepare($sql);
+        $st->execute(array($this->nome, $this->squadra, $this->ruolo, $this->punti_partita, $this->descrizione, $this->id));
+    }
+
+    // Elimina il giocatore dal database
+    public function elimina($pdo)
     {
         $st = $pdo->prepare('DELETE FROM giocatori WHERE id = ?');
-        $st->execute([$this->id]);
+        $st->execute(array($this->id));
+    }
+
+    // Modulo 9: conta i voti positivi (voto = 1)
+    public function contaPositivi($pdo)
+    {
+        $st = $pdo->prepare('SELECT COUNT(*) AS totale FROM valutazioni WHERE id_giocatore = ? AND voto = 1');
+        $st->execute(array($this->id));
+        $riga = $st->fetch();
+        return $riga['totale'];
+    }
+
+    // Modulo 9: conta i voti negativi (voto = -1)
+    public function contaNegativi($pdo)
+    {
+        $st = $pdo->prepare('SELECT COUNT(*) AS totale FROM valutazioni WHERE id_giocatore = ? AND voto = -1');
+        $st->execute(array($this->id));
+        $riga = $st->fetch();
+        return $riga['totale'];
+    }
+
+    // Modulo 9: voto dato da un certo utente (1, -1 oppure 0 se non ha votato)
+    public function votoDellUtente($pdo, $id_utente)
+    {
+        $st = $pdo->prepare('SELECT voto FROM valutazioni WHERE id_giocatore = ? AND id_utente = ?');
+        $st->execute(array($this->id, $id_utente));
+        $riga = $st->fetch();
+        if ($riga) {
+            return $riga['voto'];
+        }
+        return 0;
     }
 }

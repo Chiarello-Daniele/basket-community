@@ -1,47 +1,32 @@
 <?php
-// Classe che rappresenta un utente registrato
+// Classe che rappresenta una riga della tabella "utenti"
 class Utente
 {
-    private ?int $id;
-    private string $username;
-    private string $passwordHash;
+    private $id;
+    private $username;
+    private $password_hash;
 
-    public function __construct(?int $id, string $username, string $passwordHash)
+    // Costruttore: riceve UNA riga (array associativo) restituita dalla query
+    public function __construct($riga)
     {
-        $this->id = $id;
-        $this->username = $username;
-        $this->passwordHash = $passwordHash;
+        $this->id = $riga['id'];
+        $this->username = $riga['username'];
+        $this->password_hash = $riga['password_hash'];
     }
 
-    public function getId(): ?int { return $this->id; }
-    public function getUsername(): string { return $this->username; }
-
-    public static function daRiga(array $r): Utente
+    public function getId()
     {
-        return new Utente((int)$r['id'], $r['username'], $r['password_hash']);
+        return $this->id;
     }
 
-    public static function trovaPerUsername(PDO $pdo, string $username): ?Utente
+    public function getUsername()
     {
-        $st = $pdo->prepare('SELECT * FROM utenti WHERE username = ?');
-        $st->execute([$username]);
-        $r = $st->fetch(PDO::FETCH_ASSOC);
-        return $r ? self::daRiga($r) : null;
+        return $this->username;
     }
 
-    // Registra un nuovo utente: nel database finisce solo l'hash, mai la password in chiaro.
-    // Lancia PDOException (codice 23000) se lo username esiste già.
-    public static function registra(PDO $pdo, string $username, string $passwordInChiaro): Utente
+    // Modulo 6: confronta la password scritta dall'utente con l'hash salvato
+    public function passwordCorretta($password)
     {
-        $hash = password_hash($passwordInChiaro, PASSWORD_DEFAULT);
-        $st = $pdo->prepare('INSERT INTO utenti (username, password_hash) VALUES (?, ?)');
-        $st->execute([$username, $hash]);
-        return new Utente((int)$pdo->lastInsertId(), $username, $hash);
-    }
-
-    // Confronta la password inserita con l'hash memorizzato
-    public function verificaPassword(string $passwordInChiaro): bool
-    {
-        return password_verify($passwordInChiaro, $this->passwordHash);
+        return password_verify($password, $this->password_hash);
     }
 }
